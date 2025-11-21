@@ -1,0 +1,51 @@
+services:
+    # Aplikasi Laravel
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        image: laundry-syariah-app
+        container_name: laundry_app
+        restart: unless-stopped
+        working_dir: /var/www
+        volumes:
+            - ./:/var/www # Ini untuk sync file (nanti dijelaskan)
+        networks:
+            - laundry-network
+
+    # Web Server (Nginx)
+    nginx:
+        image: nginx:alpine
+        container_name: laundry_nginx
+        restart: unless-stopped
+        ports:
+            - "80:80" # Port VPS
+        volumes:
+            - ./:/var/www
+            - ./nginx/conf.d/:/etc/nginx/conf.d/
+        networks:
+            - laundry-network
+        depends_on:
+            - app
+
+    # Database
+    db:
+        image: mysql:8.0
+        container_name: laundry_db
+        restart: unless-stopped
+        environment:
+            MYSQL_DATABASE: ${DB_DATABASE}
+            MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+            MYSQL_PASSWORD: ${DB_PASSWORD}
+            MYSQL_USER: ${DB_USERNAME}
+        volumes:
+            - db-data:/var/lib/mysql
+        networks:
+            - laundry-network
+
+networks:
+    laundry-network:
+        driver: bridge
+
+volumes:
+    db-data:
